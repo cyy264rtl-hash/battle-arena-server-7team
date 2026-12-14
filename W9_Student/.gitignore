@@ -12,3 +12,6 @@ BattleArenaClient_v5/UserSettings/
 
 # ★ DB 비밀번호가 들어 있는 파일 — 절대 올리지 않습니다
 dbsettings.json
+
+# 클라이언트 빌드 (압축 파일에만 넣음)
+ClientBuild/
