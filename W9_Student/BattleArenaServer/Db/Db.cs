@@ -47,10 +47,20 @@ namespace BattleArenaServer
         /// </summary>
         public static string RedisConfig { get; private set; } = "";
 
+        /// <summary>[기말] dbsettings.json 의 MongoDB 주소  "mongodb://127.0.0.1:27017"</summary>
+        public static string MongoConfig { get; private set; } = "";
+
+        /// <summary>
+        /// 설정 파일 모양 (기말 공지 6장 예시와 같은 이름)
+        ///   { "MySql": "...", "Redis": "127.0.0.1:6379", "Mongo": "mongodb://127.0.0.1:27017" }
+        /// 8주차 이름(ConnectionString)도 그대로 읽습니다.
+        /// </summary>
         private class Settings
         {
+            public string MySql            { get; set; } = "";
             public string ConnectionString { get; set; } = "";
             public string Redis            { get; set; } = "";   // 9주차 추가
+            public string Mongo            { get; set; } = "";   // 기말 추가
         }
 
         /// <summary>설정 파일 읽기</summary>
@@ -69,8 +79,9 @@ namespace BattleArenaServer
             }
 
             Settings? s = JsonConvert.DeserializeObject<Settings>(File.ReadAllText(path));
-            ConnectionString = s?.ConnectionString ?? "";
+            ConnectionString = !string.IsNullOrEmpty(s?.MySql) ? s!.MySql : s?.ConnectionString ?? "";
             RedisConfig      = s?.Redis ?? "";
+            MongoConfig      = s?.Mongo ?? "";
             return ConnectionString.Length > 0;
         }
 
@@ -133,7 +144,7 @@ namespace BattleArenaServer
                 Console.WriteLine(ex.Number switch
                 {
                     1045 => "     → 아이디나 비밀번호가 틀렸습니다. dbsettings.json 을 확인하세요.",
-                    1049 => "     → DB 가 없습니다. Database/00_setup.sql 을 먼저 실행하세요.",
+                    1049 => "     → DB 가 없습니다. sql/schema.sql 을 먼저 실행하세요.",
                     1042 => "     → MySQL 서버가 꺼져 있습니다. 서비스(MySQL84)를 확인하세요.",
                     _    => "     → 7주차 워크북의 에러 번호 표를 확인하세요.",
                 });

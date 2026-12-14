@@ -11,10 +11,14 @@ namespace BattleArenaServer
     /// 클라이언트가 보낸 조작 하나
     ///
     /// 좌표가 아니라 방향입니다.
-    /// 좌표는 서버가 계산합니다. (GameLoop.ProcessInputs)
+    /// 좌표는 서버가 계산합니다. (GameLoop.StepRooms)
+    ///
+    /// HELLO 도 같은 줄로 보냅니다. 주소 등록도 틱 안에서 해야
+    /// "등록하는 중에 MOVE 를 검사하는" 꼬임이 없습니다.
     /// </summary>
     public struct InputCommand
     {
+        public bool     IsHello;   // HELLO|playerId (주소 등록만)
         public int      PlayerId;
         public int      Seq;
         public int      Dx;
@@ -110,17 +114,35 @@ namespace BattleArenaServer
             }
         }
 
-        /// <summary>MOVE|플레이어ID|시퀀스|DX|DY</summary>
+        /// <summary>
+        /// HELLO|플레이어ID
+        /// MOVE|플레이어ID|시퀀스|방향        방향 = W A S D (README 6장)
+        ///
+        /// 맵은 위가 y=0 입니다. 그래서 W 는 y 를 줄입니다.
+        /// </summary>
         private void Enqueue(string msg, EndPoint from)
         {
             string[] parts = msg.Split('|');
-            if (parts.Length < 5) return;
-            if (parts[0] != UdpPacket.MOVE) return;
-
+            if (parts.Length < 2) return;
             if (!int.TryParse(parts[1], out int playerId)) return;
-            if (!int.TryParse(parts[2], out int seq))      return;
-            if (!int.TryParse(parts[3], out int dx))       return;
-            if (!int.TryParse(parts[4], out int dy))       return;
+
+            if (parts[0] == UdpPacket.HELLO)
+            {
+                Inputs.Enqueue(new InputCommand { IsHello = true, PlayerId = playerId, From = from });
+                return;
+            }
+
+            if (parts[0] != UdpPacket.MOVE || parts.Length < 4) return;
+            if (!int.TryParse(parts[2], out int seq)) return;
+
+            (int dx, int dy) = parts[3].Trim().ToUpperInvariant() switch
+            {
+                "W" => (0, -1),
+                "S" => (0, 1),
+                "A" => (-1, 0),
+                "D" => (1, 0),
+                _   => (0, 0),       // 모르는 방향은 (0,0) → 틱 루프의 검사 5 에서 거부
+            };
 
             // 여기서는 아무것도 판단하지 않습니다.
             // 보낸 주소를 같이 담아서 틱 루프로 넘길 뿐입니다.

@@ -1,4 +1,5 @@
 {
-  "ConnectionString": "Server=127.0.0.1;Port=3306;Database=battlearena_game;User ID=ba_server;Password=여기에_비밀번호;Connection Timeout=3;",
-  "Redis": "127.0.0.1:6379"
+  "MySql": "Server=localhost;Port=3306;Database=coopmaze;User ID=maze_server;Password=maze-server-2026;Connection Timeout=3;",
+  "Redis": "127.0.0.1:6379",
+  "Mongo": "mongodb://127.0.0.1:27017/?serverSelectionTimeoutMS=3000"
 }

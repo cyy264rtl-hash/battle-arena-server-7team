@@ -22,9 +22,9 @@ namespace BattleArena
     /// </summary>
     public class NetworkClient
     {
-        // ── 연결 정보 ──
-        private const string SERVER_IP   = "127.0.0.1";
-        private const int    SERVER_PORT = 7777;
+        // ── 연결 정보 (GameConfig 에 모아 둠) ──
+        private const string SERVER_IP   = GameConfig.SERVER_IP;
+        private const int    SERVER_PORT = GameConfig.TCP_PORT;
 
         private TcpClient _client;
         private NetworkStream _stream;
@@ -53,7 +53,7 @@ namespace BattleArena
                 // 수신 루프 시작 (백그라운드)
                 _ = ReceiveLoopAsync();
 
-                // 로그인 패킷 전송
+                // 로그인 패킷 전송 (NICKNAME_REQ = 1)
                 await SendAsync(new { Type = 1, Nickname = nickname });
 
                 return true;
@@ -248,7 +248,8 @@ namespace BattleArena
                     if (json[end] == '\\') end++;
                     end++;
                 }
-                return json.Substring(idx, end - idx);
+                // 서버(Newtonsoft)가 붙인 \" \\ 를 되돌립니다 (채팅에 따옴표가 있을 때)
+                return json.Substring(idx, end - idx).Replace("\\\"", "\"").Replace("\\\\", "\\");
             }
             else
             {

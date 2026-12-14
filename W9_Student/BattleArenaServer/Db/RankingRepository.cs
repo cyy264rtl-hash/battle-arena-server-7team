@@ -4,93 +4,89 @@ using MySqlConnector;
 
 namespace BattleArenaServer
 {
+    /// <summary>클리어한 판 하나 (v_rankings 한 줄)</summary>
+    public class ClearRecord
+    {
+        public int    StageId;
+        public long   MatchId;
+        public string Nick1 = "";
+        public string Nick2 = "";
+        public int    TeamScore;
+        public int    ClearTimeMs;
+        public int    Attempts;
+    }
+
     /// <summary>
-    /// ═══════════════════════════════════════════════
-    ///  랭킹 조회
+    /// 랭킹 — MySQL 에서 (원본)
     ///
-    ///  서버 콘솔에서 rankdb 를 치면 TOP 10 을 출력합니다. (9주차부터 rank 는 Redis)
+    /// 정렬 기준 (README 3장)
+    ///   1. 팀 점수 높은 순   2. 클리어 시간 짧은 순   3. 시도 횟수 적은 순
     ///
-    ///  SQL   SELECT nickname, best_score, games_played
-    ///        FROM players
-    ///        ORDER BY best_score DESC, id
-    ///        LIMIT @n
-    ///
-    ///  예제 I 3번(여러 줄 읽기)과 같은 모양입니다.
-    ///  ★ 9주차 정정 : best_score 인덱스(idx_best_score)만으로는 이 쿼리가 인덱스를 못 씁니다.
-    ///    DESC 와 ASC(id) 가 섞여 있어서 전체를 읽어 정렬합니다 (10만 명에서 약 22ms).
-    ///    00_setup.sql 의 idx_rank (best_score DESC, id) 가 있어야 10줄만 읽습니다 (약 0.3ms).
-    /// ═══════════════════════════════════════════════
+    /// Redis 가 살아 있으면 RankingCache 가 대신 답합니다 (9주차).
     /// </summary>
     public static class RankingRepository
     {
-        public class RankRow
-        {
-            public string Nickname    { get; set; } = "";
-            public int    BestScore   { get; set; }
-            public int    GamesPlayed { get; set; }
-        }
+        private const string ORDER = "ORDER BY team_score DESC, clear_time_ms ASC, attempt_count ASC, match_id ASC";
 
-        /// <summary>[9주차] Redis 다시 채우기용 — 한 판이라도 한 사람의 최고 점수</summary>
-        public class ScoreRow
+        public static async Task<List<ClearRecord>> TopAsync(int stageId, int count)
         {
-            public string Nickname  { get; set; } = "";
-            public int    BestScore { get; set; }
-        }
-
-        /// <summary>
-        /// [9주차] 전체 최고 점수 (완성본)
-        ///
-        ///   SELECT nickname, best_score FROM players WHERE games_played > 0
-        ///
-        ///   판을 한 번도 안 한 사람(박민수)은 랭킹에 넣지 않습니다.
-        /// </summary>
-        public static async Task<List<ScoreRow>> AllBestScoresAsync()
-        {
-            var list = new List<ScoreRow>();
-
             await using MySqlConnection conn = await Db.OpenAsync();
             await using var cmd = new MySqlCommand(
-                "SELECT nickname, best_score FROM players WHERE games_played > 0", conn);
-
-            await using MySqlDataReader reader = await cmd.ExecuteReaderAsync();
-            while (await reader.ReadAsync())
-            {
-                list.Add(new ScoreRow
-                {
-                    Nickname  = reader.GetString(0),
-                    BestScore = reader.GetInt32(1),
-                });
-            }
-            return list;
+                "SELECT stage_id, match_id, nick1, nick2, team_score, clear_time_ms, attempt_count " +
+                $"FROM v_rankings WHERE stage_id = @s {ORDER} LIMIT @n", conn);
+            cmd.Parameters.AddWithValue("@s", stageId);
+            cmd.Parameters.AddWithValue("@n", count);
+            return await ReadAsync(cmd);
         }
 
-        public static async Task<List<RankRow>> TopAsync(int n)
+        /// <summary>Redis 를 다시 채울 때 (전 스테이지 전부)</summary>
+        public static async Task<List<ClearRecord>> AllAsync()
         {
-            // ═══════════════════════════════════════
-            // [8주차 TODO 8 · 완성] 여러 줄 읽기 → List<RankRow>
-            //
-            //   while (await reader.ReadAsync()) { list.Add(...); }
-            //   LIMIT 에도 파라미터(@n)를 쓸 수 있습니다.
-            // ═══════════════════════════════════════
-            var list = new List<RankRow>();
-
             await using MySqlConnection conn = await Db.OpenAsync();
             await using var cmd = new MySqlCommand(
-                "SELECT nickname, best_score, games_played " +
-                "FROM players ORDER BY best_score DESC, id LIMIT @n", conn);
-            cmd.Parameters.AddWithValue("@n", n);
+                "SELECT stage_id, match_id, nick1, nick2, team_score, clear_time_ms, attempt_count FROM v_rankings", conn);
+            return await ReadAsync(cmd);
+        }
 
-            await using MySqlDataReader reader = await cmd.ExecuteReaderAsync();
+        /// <summary>이 판이 몇 위인지 (나보다 앞선 판 수 + 1) · 전체 몇 판인지</summary>
+        public static async Task<(int Rank, int Total)> RankOfAsync(int stageId, long matchId)
+        {
+            await using MySqlConnection conn = await Db.OpenAsync();
+            await using var cmd = new MySqlCommand(
+                "SELECT " +
+                "  (SELECT COUNT(*) FROM v_rankings r WHERE r.stage_id = me.stage_id AND ( " +
+                "       r.team_score > me.team_score " +
+                "    OR (r.team_score = me.team_score AND r.clear_time_ms < me.clear_time_ms) " +
+                "    OR (r.team_score = me.team_score AND r.clear_time_ms = me.clear_time_ms AND r.attempt_count < me.attempt_count) " +
+                "    OR (r.team_score = me.team_score AND r.clear_time_ms = me.clear_time_ms AND r.attempt_count = me.attempt_count AND r.match_id < me.match_id) " +
+                "  )) + 1, " +
+                "  (SELECT COUNT(*) FROM v_rankings r WHERE r.stage_id = me.stage_id) " +
+                "FROM v_rankings me WHERE me.match_id = @m AND me.stage_id = @s", conn);
+            cmd.Parameters.AddWithValue("@m", matchId);
+            cmd.Parameters.AddWithValue("@s", stageId);
+
+            await using var reader = await cmd.ExecuteReaderAsync();
+            if (!await reader.ReadAsync()) return (0, 0);
+            return ((int)reader.GetInt64(0), (int)reader.GetInt64(1));
+        }
+
+        private static async Task<List<ClearRecord>> ReadAsync(MySqlCommand cmd)
+        {
+            var list = new List<ClearRecord>();
+            await using var reader = await cmd.ExecuteReaderAsync();
             while (await reader.ReadAsync())
             {
-                list.Add(new RankRow
+                list.Add(new ClearRecord
                 {
-                    Nickname    = reader.GetString(0),
-                    BestScore   = reader.GetInt32(1),
-                    GamesPlayed = reader.GetInt32(2),
+                    StageId     = reader.GetInt32(0),
+                    MatchId     = reader.GetInt64(1),
+                    Nick1       = reader.GetString(2),
+                    Nick2       = reader.GetString(3),
+                    TeamScore   = reader.GetInt32(4),
+                    ClearTimeMs = reader.GetInt32(5),
+                    Attempts    = reader.GetInt32(6),
                 });
             }
-
             return list;
         }
     }
