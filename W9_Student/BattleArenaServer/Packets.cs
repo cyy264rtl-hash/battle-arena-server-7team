@@ -4,7 +4,7 @@ namespace BattleArenaServer
     /// TCP 패킷 종류 (협동 미로 탈출)
     ///
     /// 형식은 3주차 그대로 [본문 길이 4바이트][JSON 본문] 입니다.
-    /// 번호는 DB설계/README.md 6장 통신 규약을 따랐습니다.
+    /// 번호는 기획/README.md 6장 통신 규약을 따랐습니다.
     /// 방 입장 코드는 이번 버전에서 생략하고, 같은 스테이지를 고른 두 명을 서버가 자동으로 묶습니다.
     /// </summary>
     public static class PacketType
