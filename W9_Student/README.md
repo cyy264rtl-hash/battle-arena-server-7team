@@ -5,7 +5,7 @@
 - 과목 : 게임 서버 프로그래밍 (2026 2학기)
 
 학기 동안 만든 배틀아레나 서버(W9 실습 코드)를 처음부터 새로 짜지 않고, 우리 팀 기획인 **협동 미로 탈출**로 바꿨습니다.
-기획은 11/06 에 다시 정리한 `DB설계/README.md` 를 따랐고, 방 입장 코드 대신 **같은 스테이지를 고른 두 명을 서버가 자동으로 묶는** 방식으로 줄였습니다.
+기획은 11/06 에 다시 정리한 팀 기획(저장소 루트 `README.md` · `erd_협동미로탈출.png`)을 따랐고, 방 입장 코드 대신 **같은 스테이지를 고른 두 명을 서버가 자동으로 묶는** 방식으로 줄였습니다.
 
 ---
 
@@ -32,8 +32,8 @@ W9_Student/
 ├─ BattleArenaServer/      ← 게임 서버 (.NET 8 콘솔)
 │   ├─ dbsettings.json         DB 주소 · 비밀번호 (압축 파일에만 있음, GitHub 에는 없음)
 │   └─ dbsettings.sample.json  같은 내용의 견본
-├─ BattleArenaClient_v5/   ← Unity 클라이언트 (Unity 6000.0.23f1)
-├─ ClientBuild/            ← 클라이언트 빌드 exe (압축 파일에만 있음)
+├─ BattleArenaClient_v5/   ← Unity 클라이언트 프로젝트 (Unity 6000.0.23f1)
+├─ erd_협동미로탈출.png     ← ERD (압축 파일에 함께 넣음)
 ├─ TestClient/             ← 자동으로 미로를 푸는 봇 (서버 시험용)
 └─ sql/schema.sql          ← MySQL 데이터베이스 · 테이블 · 계정 만들기
 ```
@@ -52,7 +52,7 @@ W9_Student/
 | MySQL 8 | localhost:3306 | 서비스로 켜져 있으면 됨 |
 | Redis | 127.0.0.1:6379 | 수업 때 설치한 MSOpenTech Redis 3.0.504 |
 | MongoDB Community | 127.0.0.1:27017 | "Install MongoD as a Service" 로 설치 |
-| Unity 6000.0.23f1 | | 클라이언트 프로젝트를 열 때만. exe 로 실행하면 필요 없음 |
+| Unity 6000.0.23f1 | | 클라이언트 실행용 (Unity Hub 에서 이 버전 설치) |
 
 Redis 나 MongoDB 가 꺼져 있어도 서버는 뜹니다. 그때는 랭킹을 MySQL 에서 읽고, 판 로그만 남지 않습니다.
 
@@ -89,11 +89,14 @@ dotnet run
 
 ### ③ 클라이언트 2개 실행
 
-- **exe** : `ClientBuild/CoopMazeEscape.exe` 를 두 번 실행합니다. (창 모드라 나란히 놓고 할 수 있습니다)
-- **Unity** : `BattleArenaClient_v5` 를 Unity Hub 로 열고 Play. 다른 하나는 exe 로 띄웁니다.
+클라이언트는 실행 파일 없이 **Unity 프로젝트**로 제출합니다.
+
+1. Unity Hub → Add → `BattleArenaClient_v5` 폴더를 열고 Play 합니다. (첫 실행 때 Library 를 만드느라 몇 분 걸립니다)
+2. 두 번째 클라이언트 : Unity 메뉴 **File → Build And Run** 으로 창 모드 exe 를 하나 더 띄웁니다.
+   만든 exe 는 `-nick 홍길동` 을 붙이면 그 이름으로 바로 접속합니다.
+3. (Unity 하나만 쓸 때) 상대 대신 아래 봇을 붙여도 됩니다. 봇과 같은 스테이지를 고르면 같이 미로를 풉니다.
 
 각 창에서 닉네임을 넣고 접속 → **같은 스테이지**의 [매칭] 을 누르면 게임이 시작됩니다.
-exe 는 `-nick 홍길동` 을 붙이면 그 이름으로 바로 접속합니다.
 
 ### (선택) 봇으로 시험
 
@@ -149,7 +152,7 @@ dotnet run -- 봇C 2 --speedhack   (빨리 보내기 : 서버가 막는지 확�
 | Redis | `maze:rank:{스테이지}` (Sorted Set), `maze:match:{판번호}` (String) | 랭킹 사본 (빠르게 읽기용) |
 | MongoDB | `coopmaze` · `match_logs` | 판 하나 = 문서 하나. 판 안에서 일어난 일 (다시 보기 · 조사용) |
 
-ERD 와 테이블 설명은 저장소 루트의 `DB설계/README.md` 7장에 있습니다.
+ERD 는 `erd_협동미로탈출.png`, 테이블마다의 설명은 `sql/schema.sql` 의 주석에 있습니다.
 
 ---
 
