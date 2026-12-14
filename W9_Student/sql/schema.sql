@@ -133,7 +133,7 @@ INSERT INTO item_types (id, code, name, score) VALUES
     (2, 'BIG_COIN', 'í° ì½”ì¸', 50);
 
 INSERT INTO stages (id, name, width, height, map_data, spawn_points, total_coins) VALUES
-(1, 'Ã¹ °ÉÀ½', 15, 9,
+(1, 'ì²« ê±¸ìŒ', 15, 9,
 '[
   "###############",
   "#S....C...X..S#",
@@ -146,7 +146,7 @@ INSERT INTO stages (id, name, width, height, map_data, spawn_points, total_coins
   "###############"
 ]',
 '[[1, 1], [13, 1], [1, 6]]', 5),
-(2, '¿òÁ÷ÀÌ´Â º®', 19, 11,
+(2, 'ì›€ì§ì´ëŠ” ë²½', 19, 11,
 '[
   "###################",
   "#S.....C.....C...S#",
@@ -161,7 +161,7 @@ INSERT INTO stages (id, name, width, height, map_data, spawn_points, total_coins
   "###################"
 ]',
 '[[1, 1], [17, 1], [1, 9], [17, 9]]', 6),
-(3, '°¥¸²±æ', 23, 13,
+(3, 'ê°ˆë¦¼ê¸¸', 23, 13,
 '[
   "#######################",
   "#S.......#C......#...S#",
